@@ -1,1 +1,1 @@
-Welcome to the php-form wiki!
+Lightweight form validation library for PHP.
