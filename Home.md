@@ -2,7 +2,21 @@ Lightweight form validation library for PHP.
 
 ## Introduction
 
-This library consists of a `Form` class and a `Validator` static class used internally. You configure the `Form` class with _rules_, give it _input values_ to validate and it'll return _sanitized values_ and possibility _errors_.
+This library consists of a `Form` class and a `Validator` static class used internally. You configure the `Form` class with _rules_, give it _input values_ to validate and it'll return _validated values_ and possibly _errors_.
+
+<pre>
+   Input data       Rules
+       |              |
+       +----+  +------+
+            |  |
+            V  V
+        +----------+
+        |   Form   | ---> Errors
+        +----------+
+             |
+             V
+      Validated values
+</pre>
 
 The `Form` class can be used to validate anything, whether it's actual values posted by a user through a web form, or GET parameters, API input, etc. Think of it as a proxy between input values and your code.
 
@@ -17,9 +31,12 @@ $form = new Form([
 
 if ( $form->validates($_POST) ) {
     // $_POST data is valid
+    save_to_db_or_something($form->getValues());
 }
 else {
    // $_POST data is not valid
+   display_errors_or_something($form->getErrors();
+   // $form->getValues() can be used to repopulate the form
 }
 ```   
 
