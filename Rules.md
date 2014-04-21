@@ -1,3 +1,8 @@
+#### email
+
+* Description: Check that the value is a valid email address.
+* Parameter: none
+
 #### regexp
 
 * Description: Check that the value matches a regular expression
