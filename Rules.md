@@ -43,7 +43,7 @@ For more control over validating array of values, check the special rule [each](
 
 Example:
 ```php
-['in_keys' => array(1 => 'Foo', 2 => Bar')]
+['in_keys' => array(1 => 'Foo', 2 => 'Bar')]
 // 1 => true
 // 3 => false
 // 'foo' => false
