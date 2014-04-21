@@ -49,8 +49,13 @@ Example:
 
 #### required
 
-* Parameter: none
 * Description:
+* Parameter: none
+
+#### time
+
+* Description: Check that the value is a valid time format "HH:MM" (24 hours)
+* Parameter: none
 
 #### trim
 
