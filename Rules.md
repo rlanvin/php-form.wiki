@@ -12,9 +12,9 @@
 ['max_length' => 10]
 // 'hello' => true
 // 'hello world' => false
+```
 
 Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded.
-```
 
 #### min_length
 
@@ -25,9 +25,9 @@ Note: this validator is UTF-8 aware and requires `mbstring` extension to be load
 ['min_length' => 10]
 // 'hello' => false
 // 'hello world' => true
+```
 
 Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded.
-```
 
 #### regexp
 
