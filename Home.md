@@ -2,20 +2,21 @@ Lightweight form validation library for PHP.
 
 ## Introduction
 
-This library consists of a `Form` class and a `Validator` static class used internally. You configure the `Form` class with _rules_, give it _input values_ to validate and it'll return _validated values_ and possibly _errors_.
+This library consists of a `Form` class and a `Validator` static class (used internally). You configure the `Form` class with _rules_, you give it _input values_ to validate and it'll return _validated values_ and possibly _errors_.
 
 <pre>
-   Input data       Rules
-       |              |
-       +----+  +------+
-            |  |
-            V  V
-        +----------+
-        |   Form   | ---> Errors
-        +----------+
-             |
-             V
-      Validated values
+       Default      Input 
+        values      values      Rules
+          |           |           |
+          +-------+   |   +-------+
+                  |   |   |
+                  V   V   V
+                +-----------+
+                |    Form   | ---> Errors
+                +-----------+
+                      |
+                      V
+              Validated values
 </pre>
 
 The `Form` class can be used to validate anything, whether it's actual values posted by a user through a web form, or GET parameters, API input, etc. Think of it as a proxy between input values and your code.
@@ -50,13 +51,11 @@ For the list of all available rules, [check this page](Rules).
 
 Rules are stored in an assoc array. The key is the rule name (also called _validator name_) and the value is the rule value (also called _validator parameter_).
 
-Example, to specify that the length of the a field should be between 2 and 255, you would write the following rules array for this field:
+For example, to specify that the length of the a field should be between 2 and 255, you would write the following rules array for this field:
 
 ```php
 ['min_length' => 2, 'max_length' => 255]
 ```
-
-#### Short syntax
 
 If the rule doesn't take any parameter, it's possible to omit it. Example:
 
@@ -81,14 +80,51 @@ $form = new Form([
 $form->setRules([
     'name' => ['max_length' => 255]
 ]);
-var_dump($form->getRules()); // ouputs array('name' => array('max_length' => 255))
+$form->getRules(); // returns array('name' => array('max_length' => 255))
 
 // setRules can also be called for a specific field
 $form->setRules('name', ['required']);
-var_dump($form->getRules()); // ouputs array('name' => array('required' => true))
+$form->getRules(); // returns array('name' => array('required' => true))
 
 // addRules will add the rules to the existing ones instead of replacing them
 $form->addRules(['name' => ['max_length' => 255]]);
-var_dump($form->getRules()); // ouputs array('name' => array('required' => true, 'max_length' => 255))
-var_dump($form->getRules('name')); // ouputs array('required' => true, 'max_length' => 255))
+$form->getRules(); // returns array('name' => array('required' => true, 'max_length' => 255))
+$form->getRules('name'); // returns array('required' => true, 'max_length' => 255))
 ```
+
+## Values
+
+A `Form` object is a container of values. Before validation, the values are _default values_ (or initial values). After successful validation, the default values are merged with the provided values to become _validated values_. If the validation fails, the default values are also merged with the provided values so you can repopulate the form, but you shouldn't trust them for any other purpose.
+
+Values can be set and get using traditional method calls, array syntax or object syntax. Example:
+
+```php
+
+// use 2nd parameter to set default vales
+$form = new Form($rules, array('first_name' => 'Bruce');
+
+// use setValues() to replace all values array
+$form->setValues(array('last_name' => 'Wayne'));
+$form->getValues(); // return array('last_name' => 'Wayne);
+
+// use addValues() to merge values with existing array
+$form->addValues(array('first_name' => 'John'));
+$form->getValues(); // return array('first_name' => 'John', 'last_name' => 'Wayne);
+
+// use setValue() to set value of a single field
+$form->setValue('first_name', 'Bruce');
+$form->first_name = 'Bruce'; // object syntax
+$form['first_name'] = 'Bruce'; // array syntax
+
+// use getValue() to get value of a single field
+$form->getValue('first_name'); // returns Bruce
+$form->first_name; // object syntax
+$form['first_name']; // array syntax
+```
+
+## Validation
+
+The validation process is done with the method `validate($data)` that takes input data as parameter. It does two very important things:
+
+1. it validates that the input data match the rules, sanitizing when necessary, and returns `true` or `false`
+2. merge the input data with the existing data in the object, so you can use them later for saving or repopulating the form.
