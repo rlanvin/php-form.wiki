@@ -3,6 +3,32 @@
 * Description: Check that the value is a valid email address.
 * Parameter: none
 
+#### max_length
+
+* Description: Check that the value is a string shorter or equal than a certain length.
+* Parameter: The length (required)
+* Example:
+```php
+['max_length' => 10]
+// 'hello' => true
+// 'hello world' => false
+
+Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded.
+```
+
+#### min_length
+
+* Description: Check that the value is a string longer or equal than a certain length.
+* Parameter: The length (required)
+* Example:
+```php
+['min_length' => 10]
+// 'hello' => false
+// 'hello world' => true
+
+Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded.
+```
+
 #### regexp
 
 * Description: Check that the value matches a regular expression
