@@ -38,7 +38,7 @@ if ( $form->validate($_POST) ) {
 }
 else {
    // $_POST data is not valid
-   display_errors_or_something($form->getErrors();
+   display_errors_or_something($form->getErrors());
    // $form->getValues() can be used to repopulate the form
 }
 ```   
@@ -96,12 +96,11 @@ $form->getRules('name'); // returns array('required' => true, 'max_length' => 25
 
 ## Values
 
-A `Form` object is a container of values. Before validation, the values are _default values_ (or initial values). After successful validation, the default values are merged with the provided values to become _validated values_. If the validation fails, the default values are also merged with the provided values so you can repopulate the form, but you shouldn't trust them for any other purpose.
+A `Form` object is a container of values. Before validation, the values are _default values_ (or initial values). After successful validation, the default values are merged with the provided values to become _validated values_. If the validation fails, the default values are still merged with the provided values so you can repopulate the form, but you shouldn't trust them for any other purpose.
 
 Values can be set and get using traditional method calls, array syntax or object syntax. Example:
 
 ```php
-
 // use 2nd parameter to set default vales
 $form = new Form($rules, array('first_name' => 'Bruce');
 
@@ -142,7 +141,7 @@ $form = new Form(['name' => ['max_length' => 2]]);
 $form->validate(array('name' => 'Foobar')); // false, 'Foobar' is longer that 2
 ```
 
-* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be applied. Else if the field is not required, validation will succeed, and no other rule will be applied.
+* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be checked. Else if the field is not required, validation will succeed, and no other rule will be checked.
 
 Example:
 ```php
