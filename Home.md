@@ -141,7 +141,7 @@ $form = new Form(['name' => ['max_length' => 2]]);
 $form->validate(array('name' => 'Foobar')); // false, 'Foobar' is longer that 2
 ```
 
-* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be checked. Else if the field is not required, **validation will succeed, and no other rule will be checked**.
+* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be checked. Else if the field is not required, **validation will succeed, and no other rule will be checked**. You can change this behavior, with [`allow_empty`](#allow_empty) validation option.
 
 Example:
 ```php
@@ -152,9 +152,7 @@ $form = new Form(['name' => ['min_length' => 2]]);
 $form->validate(array('name' => '')); // true, name is not required and not provided, so we don't check anything
 ```
 
-Why this behavior are non-required empty values always considered valid? If they were passed to the other rules, you would not be able to validate situations like "The URL is optional, but if provided it must be a valid URL" (empty string would not be considered a valid URL), or "The name is optional, but if provided it must be minimum 6 characters" (empty string would be zero characters).
-
-* 3. The fields doesn't exist has a key in the input value. In this case the object will use the default value instead. Note: This case cannot happen with a normal web form submit, because the browser will always send the name of the field as key, even if the field is empty.
+* 3. The fields doesn't exist has a key in the input value. In this case the object will use the default value instead. You can change this behavior with [`use_default`](#use_default) validation option. Note: This case cannot happen with a normal web form submit, because the browser will always send the name of the field as key, even if the field is empty.
 
 Example:
 ```php
@@ -168,7 +166,26 @@ $form->setValues(['name' => 'A']);
 $form->validate(array()); // false, the default value for name doesn't match 'min_length'
 ```
 
-If you want the Form to ignore default value, you can call validate with the option `use_default` set to false. Example:
+### Validation options
+
+#### allow_empty
+
+Non-required empty values are considered valid by default. If they weren't, and if they were passed to the other rules, you would not be able to validate situations like "The URL is optional, but if provided it must be a valid URL" (empty string would not be considered a valid URL), or "The name is optional, but if provided it must be minimum 6 characters" (empty string would be zero characters).
+
+You can change this behavior, and force rules to be applied even to empty values with `allow_empty` option set to `false`. Example:
+
+```php
+$form = new Form(['name' => ['min_length' => 2]]);
+$form->validate(array('name' => '')); // this is true, the name is empty so we ignore its length
+$form->validate(array('name' => '', ['allow_empty' => false]); // now this is false, and you'll get a min_length error
+```
+
+#### stop_on_error
+
+#### use_default
+
+If you want the Form to ignore default value, and treat missing keys as empty values, you can call `validate()` with the option `use_default` set to `false`. Example:
+
 ```php
 $form = new Form(['name' => ['required', 'min_length' => 2]]);
 $form->setValues(['name' => 'Default name']);
