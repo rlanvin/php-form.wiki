@@ -21,7 +21,9 @@ This library consists of a `Form` class and a `Validator` static class (used int
 
 The `Form` class can be used to validate anything, whether it's actual values posted by a user through a web form, or GET parameters, API input, etc. Think of it as a proxy between input values and your code.
 
-Basic example:
+The `Form` class **only** takes care of data validation. For example, displaying human readable error messages or generating HTML for the form fields is left up to you. It is, however, very easy to implement on top of it.
+
+### Basic example
 
 ```php
 // create the form with rules
@@ -30,7 +32,7 @@ $form = new Form([
     'email' => ['required', 'email']
 ]);
 
-if ( $form->validates($_POST) ) {
+if ( $form->validate($_POST) ) {
     // $_POST data is valid
     save_to_db_or_something($form->getValues());
 }
@@ -128,3 +130,72 @@ The validation process is done with the method `validate($data)` that takes inpu
 
 1. it validates that the input data match the rules, sanitizing when necessary, and returns `true` or `false`
 2. merge the input data with the existing data in the object, so you can use them later for saving or repopulating the form.
+
+Data must be an assoc array, typically a `$_GET` or a `$_POST` array, but any array with field name as key and field value as value will do.
+
+During validation, the object will look into the input array for the value of each field. 3 cases can occur.
+
+* 1. The field exists as a key in the input array, and has a value. The rules will be applied in order and the value will pass validation or not.
+Example:
+```php
+$form = new Form(['name' => ['max_length' => 2]]);
+$form->validate(array('name' => 'Foobar')); // false, 'Foobar' is longer that 2
+```
+
+* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be applied. Else if the field is not required, validation will succeed, and no other rule will be applied.
+
+Example:
+```php
+$form = new Form(['name' => ['required', 'min_length' => 2]]);
+$form->validate(array('name' => '')); // false, name is required
+
+$form = new Form(['name' => ['min_length' => 2]]);
+$form->validate(array('name' => '')); // true, name is not required and not provided, so no problem
+```
+
+* 3. The fields doesn't exist has a key in the input value. In this case the object will use the default value instead. Note: This case cannot happen with a normal web form submit, because the browser will always send the name of the field as key, even if the field is empty.
+
+Example:
+```php
+$form = new Form(['name' => ['required', 'min_length' => 2]]);
+$form->validate(array()); // false, name is required
+
+$form->setValues(['name' => 'Default name']);
+$form->validate(array()); // true, name is required, but a default value exists and is valid
+
+$form->setValues(['name' => 'A']);
+$form->validate(array()); // false, the default value for name doesn't match 'min_length'
+```
+
+If you want the Form to ignore default value, you can call validate with the option `use_default` set to false. Example:
+```php
+$form = new Form(['name' => ['required', 'min_length' => 2]]);
+$form->setValues(['name' => 'Default name']);
+
+$form->validate(array(), ['use_default' => false]); // false, name is required and the form ignores default value
+```
+
+## Errors
+
+After failed validation, the errors are stored in the `Form` object as an array. They can be accessed with `getErrors()` and `getErrors($field)`. Convenience method `hasErrors()` and `hasErrors($field)` are also available.
+
+The error array has the exact same structure has the rules array, but it contains only the invalid rules.
+
+Example:
+
+```php
+$form = new Form([
+	'name' => ['required', 'max_length' => 2]
+]);
+$form->validate(array('name' => 'Foobar'));
+var_dump($form->getErrors());
+```
+
+Name is provided, therefore `required` passed, but 'Foobar' is longer than 2, therefore `max_length` failed. The error array will look like:
+<pre>
+[
+  'name' => [
+    'max_length' => 2
+  ]
+]
+</pre>
