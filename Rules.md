@@ -97,11 +97,6 @@ Example:
 // 'garbage !$' => false
 ```
 
-#### required
-
-* Description:
-* Parameter: none
-
 #### time
 
 * Description: Check that the value is a valid time format "HH:MM" (24 hours)
@@ -120,8 +115,62 @@ Example:
 
 ### Special rules
 
-#### Each
+#### required
 
-#### Custom rule (callback)
+The rule `required` will check that a value is present.
 
-#### Subform
+The following values are considered empty and will not pass the "required" check:
+* `''` (empty string)
+* `'       '` (a string only made of space)
+* `null`
+* `array()` (empty array)
+
+The following values are considered not empty and will pass the "required" check:
+* `0` (integer zero - considered as a valid integer value)
+* `false` (boolean false - considered as a valid boolean value)
+
+#### each
+
+The rule `each` will cause the validation to expect an array (it will fail if not) and iterate through each value of the array, apply a set of rules.
+
+Example 1:
+
+HTML form:
+```html
+<p><input type="input" name="tags[]" value=""></p>
+<p><input type="input" name="tags[]" value=""></p>
+<p><input type="input" name="tags[]" value=""></p>
+```
+
+PHP:
+```php
+$form = new Form([
+  'tags' => ['each' => ['required', 'trim', 'min_length' => 2, 'max_length' => 16]]
+]);
+$form->validate($_POST);
+```
+
+This will check that each tag in the `tags` array posted is not empty (required), and is between 2 and 16 characters long after trimming.
+
+Example 2 : using `each` instead of `in`
+
+HTML form:
+```html
+<p><label><input type="checkbox" name="colors[]" value="red"> Red</label></p>
+<p><label><input type="checkbox" name="colors[]" value="blue"> Blue</label></p>
+<p><label><input type="checkbox" name="colors[]" value="green"> Green</label></p>
+```
+
+PHP:
+```php
+$form = new Form([
+  'colors' => ['each' => ['in' => array('red','blue','green')]]
+]);
+$form->validate($_POST);
+```
+
+The above code will check that each colors in either "red", "blue" or "green".
+
+#### subform
+
+#### custom rule (callback)
