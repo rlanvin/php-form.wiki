@@ -1,5 +1,7 @@
 Lightweight form validation library for PHP.
 
+Direct access : [List of rules](Rules)
+
 ## Introduction
 
 This library consists of a `Form` class and a `Validator` static class (used internally). You configure the `Form` class with _rules_, you give it _input values_ to validate and it'll return _validated values_ and possibly _errors_.
