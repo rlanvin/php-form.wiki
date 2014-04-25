@@ -131,7 +131,7 @@ The following values are considered not empty and will pass the "required" check
 * `0` (integer zero - considered as a valid integer value)
 * `false` (boolean false - considered as a valid boolean value)
 
-**Important** When the `required` rule is not present, it'll cause empty value to pass by default. Validators such as `min_length` will have no effect, and [callbacks](#callback) will not be called. You can change this behavior with `allow_empty => false` option.
+**Important** When the `required` rule is not present, it'll cause empty value to pass by default. Validators such as `min_length` will have no effect, and [callbacks](#custom-rules) will not be called. You can change this behavior with `allow_empty => false` option.
 
 #### each
 
@@ -177,9 +177,9 @@ The above code will check that each colors in either "red", "blue" or "green".
 
 #### subform
 
-#### callback
+#### custom rules
 
-Any special validation need can be validated with a custom rule. You can pick any name for your custom rule and pass a [callable](http://www.php.net/manual/en/language.types.callable.php), for example a closure.
+Any special validation need can be fulfilled with a custom rule. You can pick any name for your custom rule and pass a [callable](http://www.php.net/manual/en/language.types.callable.php), for example a closure.
 
 The callback takes 2 parameters : the value, and the form object itself (in case you need to access it).
 
@@ -200,7 +200,7 @@ $form->validate(array('password' => 'abcdef', 'password_confirm' => 'abcdef'); /
 $form->validate(array('password' => 'abcdef', 'password_confirm' => 'x')); // false with 'identical' validation error
 ```
 
-**Important** Note: Fields are processed in order, so a callback can only access values of the fields already processed. For example, the following code will NOT work:
+**Important** Fields are processed in order, so a callback can only access values of the fields already processed. For example, the following code will NOT work:
 
 ```php
 $form = new Form([
@@ -208,4 +208,10 @@ $form = new Form([
   'password_confirm' => ['required', 'identical' => $identical_password_validator],
   'password' => ['required', 'min_length' => 6]
 ]);
+```
+
+The name of your custom rule will used in the errors array if the validation fails. For example in the previous example the value returned by `getErrors()` would look like:
+
+```php
+['password_confirm' => ['identical' => true]]
 ```
