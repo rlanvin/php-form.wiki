@@ -141,7 +141,7 @@ $form = new Form(['name' => ['max_length' => 2]]);
 $form->validate(array('name' => 'Foobar')); // false, 'Foobar' is longer that 2
 ```
 
-* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be checked. Else if the field is not required, validation will succeed, and no other rule will be checked.
+* 2. The field exists as a key in the input array, but is considered empty (empty string, empty array or NULL value - 0 and false are not considered empty). If the field is required, validation will fail and no other rule will be checked. Else if the field is not required, **validation will succeed, and no other rule will be checked**.
 
 Example:
 ```php
@@ -149,8 +149,10 @@ $form = new Form(['name' => ['required', 'min_length' => 2]]);
 $form->validate(array('name' => '')); // false, name is required
 
 $form = new Form(['name' => ['min_length' => 2]]);
-$form->validate(array('name' => '')); // true, name is not required and not provided, so no problem
+$form->validate(array('name' => '')); // true, name is not required and not provided, so we don't check anything
 ```
+
+Why this behavior are non-required empty values always considered valid? If they were passed to the other rules, you would not be able to validate situations like "The URL is optional, but if provided it must be a valid URL" (empty string would not be considered a valid URL), or "The name is optional, but if provided it must be minimum 6 characters" (empty string would be zero characters).
 
 * 3. The fields doesn't exist has a key in the input value. In this case the object will use the default value instead. Note: This case cannot happen with a normal web form submit, because the browser will always send the name of the field as key, even if the field is empty.
 
