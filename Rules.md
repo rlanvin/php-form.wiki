@@ -65,7 +65,8 @@ For more control over validating array of values, check the special rule [each](
 
 * Description: Check that the value is a string shorter or equal than a certain length.
 * Parameter: The length (required)
-* Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded.
+* Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded and properly configured (e.g. with `mb_internal_encoding()` or in php.ini).
+
 ```php
 ['max_length' => 10]
 // 'hello' => true
@@ -76,7 +77,8 @@ For more control over validating array of values, check the special rule [each](
 
 * Description: Check that the value is a string longer or equal than a certain length.
 * Parameter: The length (required)
-* Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded.
+* Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded (e.g. with `mb_internal_encoding()` or in php.ini).
+* Note 2: for this validator to have an effect, it must be paired with [`required`](#required) or with the option `allow_empty => false`.
 
 Example:
 ```php
@@ -129,11 +131,13 @@ The following values are considered not empty and will pass the "required" check
 * `0` (integer zero - considered as a valid integer value)
 * `false` (boolean false - considered as a valid boolean value)
 
+**Important** When the `required` rule is not present, it'll cause empty value to pass by default. Validators such as `min_length` will have no effect, and [callbacks](#callback) will not be called. You can change this behavior with `allow_empty => false` option.
+
 #### each
 
 The rule `each` will cause the validation to expect an array (it will fail if not) and iterate through each value of the array, apply a set of rules.
 
-Example 1:
+**Example 1**
 
 HTML form:
 ```html
@@ -152,7 +156,7 @@ $form->validate($_POST);
 
 This will check that each tag in the `tags` array posted is not empty (required), and is between 2 and 16 characters long after trimming.
 
-Example 2 : using `each` instead of `in`
+**Example 2: using `each` instead of `in`**
 
 HTML form:
 ```html
@@ -173,4 +177,35 @@ The above code will check that each colors in either "red", "blue" or "green".
 
 #### subform
 
-#### custom rule (callback)
+#### callback
+
+Any special validation need can be validated with a custom rule. You can pick any name for your custom rule and pass a [callable](http://www.php.net/manual/en/language.types.callable.php), for example a closure.
+
+The callback takes 2 parameters : the value, and the form object itself (in case you need to access it).
+
+The callback must return `true` on success or `false` on failure.
+
+Example:
+```php
+$identical_password_validator = function($confirmation, $form) {
+  return $form->password == $confirmation;
+};
+
+$form = new Form([
+  'password' => ['required', 'min_length' => 6],
+  'password_confirm' => ['required', 'identical' => $identical_password_validator]
+]);
+
+$form->validate(array('password' => 'abcdef', 'password_confirm' => 'abcdef'); // true
+$form->validate(array('password' => 'abcdef', 'password_confirm' => 'x')); // false with 'identical' validation error
+```
+
+**Important** Note: Fields are processed in order, so a callback can only access values of the fields already processed. For example, the following code will NOT work:
+
+```php
+$form = new Form([
+  // the callback will be called before password has been validated, so $form->password will not available!
+  'password_confirm' => ['required', 'identical' => $identical_password_validator],
+  'password' => ['required', 'min_length' => 6]
+]);
+```
