@@ -109,9 +109,6 @@ A `Form` object is a container of values. Before validation, the values are _def
 Values can be set and get using traditional method calls, array syntax or object syntax. Example:
 
 ```php
-// use 2nd parameter to set default vales
-$form = new Form($rules, array('first_name' => 'Bruce');
-
 // use setValues() to replace all values array
 $form->setValues(array('last_name' => 'Wayne'));
 $form->getValues(); // return array('last_name' => 'Wayne);
@@ -174,10 +171,14 @@ $form->setValues(['name' => 'A']);
 $form->validate(array()); // false, the default value for name doesn't match 'min_length'
 ```
 
-### Validation options
+## Validation options
+
+Options can be set in the constructor (the second parameter) or using `setOptions()` method.
 
 #### allow_empty
 
+* Default: true
+ 
 Non-required empty values are considered valid by default. If they weren't, and if they were passed to the other rules, you would not be able to validate situations like "The URL is optional, but if provided it must be a valid URL" (empty string would not be considered a valid URL), or "The name is optional, but if provided it must be minimum 6 characters" (empty string would be zero characters).
 
 You can change this behavior, and force rules to be applied even to empty values with `allow_empty` option set to `false`. Example:
@@ -190,7 +191,11 @@ $form->validate(array('name' => '', ['allow_empty' => false]); // now this is fa
 
 #### stop_on_error
 
+* Default: true
+
 #### use_default
+
+* Default: true
 
 If you want the Form to ignore default value, and treat missing keys as empty values, you can call `validate()` with the option `use_default` set to `false`. Example:
 
@@ -200,6 +205,10 @@ $form->setValues(['name' => 'Default name']);
 
 $form->validate(array(), ['use_default' => false]); // false, name is required and the form ignores default value
 ```
+
+### ignore_extraneous
+
+* Default: true
 
 ## Errors
 
