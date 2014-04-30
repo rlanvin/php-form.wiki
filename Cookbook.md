@@ -1,4 +1,6 @@
-## A field is required based on another
+Recipes for different validation scenario with the Form class.
+
+### A field is required based on another
 
 For example, the field "State" is required only if "Country" is "US".
 
