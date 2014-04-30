@@ -1,6 +1,6 @@
 Lightweight form validation library for PHP.
 
-Direct access : [List of rules](Rules)
+Direct access : [List of rules](Rules), [Validation Cookbook](Cookbook)
 
 ## Introduction
 
@@ -67,6 +67,12 @@ If the rule doesn't take any parameter, it's possible to omit it. Example:
 ['required', 'trim']
 // is the same as to:
 ['required' => true, 'trim' => true]
+```
+
+The rule value can a callback, that will be evaluated during the form validation. A typical situation for this is a form where a field is only required if another field has a certain value. For example, "State" is required if "Country" is "USA". The callback takes the form object as parameter, and returns a value.
+
+```php
+['required' => function($form) { return true; }]
 ```
 
 ### Getting and setting rules
