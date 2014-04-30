@@ -173,7 +173,7 @@ $form->validate(array()); // false, the default value for name doesn't match 'mi
 
 ## Validation options
 
-Options can be set in the constructor (the second parameter) or using `setOptions()` method.
+Options can be set globally for the entire class in the constructor (the second parameter) or using `setOptions()` method. They can also be set for one validation only using the second parameter of `validate()`.
 
 #### allow_empty
 
