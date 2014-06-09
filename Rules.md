@@ -115,6 +115,17 @@ Example:
 ['trim' => " \t\n\r\0\x0B"]
 ```
 
+#### url
+
+* Description: Check that a value is a valid URL (according to PHP's filter_var)
+* Parameter: N/A
+
+Example:
+```php
+['url']
+['url' => true]
+```
+
 ### Special rules
 
 #### required
