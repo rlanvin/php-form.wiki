@@ -69,10 +69,32 @@ If the rule doesn't take any parameter, it's possible to omit it. Example:
 ['required' => true, 'trim' => true]
 ```
 
-The rule value can a callback, that will be evaluated during the form validation. A typical situation for this is a form where a field is only required if another field has a certain value. For example, "State" is required if "Country" is "USA". The callback takes the form object as parameter, and returns a value.
+The rule value can a closure, which will be evaluated during the form validation. A typical situation for this is a form where a field is only required if another field has a certain value. For example, "State" is required if "Country" is "USA". The closure takes the form object as parameter, and returns a value.
 
 ```php
-['required' => function($form) { return true; }]
+['required' => function($form) { return $form->country == 'USA'; }]
+```
+
+The entire rules array can also be a closure, which will be evaluated during the form validation. This is useful is more than one rule depends on something else. For example, "State" is required if "Country" is "USA" and it must be in a list.
+
+```php
+$form = new Form([
+  'country' => ['required'],
+  'state' => function($form) use ($valid_states) {
+    return $form->country == 'USA' ? ['required', 'in' => $valid_states] : [];
+  }
+]);
+```
+
+Rules can also consist of another Form object (a "sub form"). A typical situation for this is when you want to validate an array, for example two fields `coordinates[x]` and `coordinates[y]`:
+
+```php
+$form = new Form([
+  'coordinates' => new Form([
+    'x' => ['required', 'numeric'],
+    'y' => ['required', 'numeric']
+  ])
+]);
 ```
 
 ### Getting and setting rules
