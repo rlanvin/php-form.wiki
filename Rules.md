@@ -192,25 +192,29 @@ It's possible to pass another instance of `Form` as a rule - in this case it is 
 
 This is used when a element to be validated contains more elements to be validated, such as when passing a object. For example, let's say your input is (in JSON):
 
-    {
-      "id": 1
-      "address": {
-        "street": "Some street",
-        "postcode": 42,
-        "city": "Some city"
-      }
-    }
+```js
+{
+  "id": 1
+  "address": {
+    "street": "Some street",
+    "postcode": 42,
+    "city": "Some city"
+  }
+}
+```
 
 You can validate it with:
 
-    $form = new Form([
-        'id' => ['required'],
-        'address' => new Form(array(
-            'street' => ['required']
-            'postcode' => ['required']
-            'city' => ['required']
-        ))
-    ));
+```php
+$form = new Form([
+    'id' => ['required'],
+    'address' => new Form(array(
+        'street' => ['required']
+        'postcode' => ['required']
+        'city' => ['required']
+    ))
+));
+```
 
 ### Custom rules
 
