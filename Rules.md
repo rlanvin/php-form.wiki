@@ -1,19 +1,19 @@
-### Basic rules
+## Basic rules
 
 The rules are written in alphabetical order.
 
-#### date
+### `date`
 
 * Description: Check that the value is a valid date (with or without a time).
 * Parameter: none
 * Note: This validator relies on PHP's [strtotime](http://www.php.net/strtotime).
 
-#### email
+### `email`
 
 * Description: Check that the value is a valid email address.
 * Parameter: none
 
-#### in
+### `in`
 
 * Description: Check that the value is in an array of values.
 * Parameter: Array of allowed values (required)
@@ -36,7 +36,7 @@ Example:
 
 For more control over validating array of values, check the special rule [each](#each).
 
-#### in_keys
+### `in_keys`
 
 * Description: Same as [in](#in) expects it checks that the value is a key of the array. Consequently it also checks that the value can be used as a key (string or int).
 * Parameter: Associative array where the key is the allowed value (required).
@@ -61,7 +61,7 @@ Example:
 
 For more control over validating array of values, check the special rule [each](#each).
 
-#### max_length
+### `max_length`
 
 * Description: Check that the value is a string shorter or equal than a certain length.
 * Parameter: The length (required)
@@ -73,7 +73,7 @@ For more control over validating array of values, check the special rule [each](
 // 'hello world' => false
 ```
 
-#### min_length
+### `min_length`
 
 * Description: Check that the value is a string longer or equal than a certain length.
 * Parameter: The length (required)
@@ -87,7 +87,7 @@ Example:
 // 'hello world' => true
 ```
 
-#### regexp
+### `regexp`
 
 * Description: Check that the value matches a regular expression
 * Parameter: The regular expression (required).
@@ -99,12 +99,12 @@ Example:
 // 'garbage !$' => false
 ```
 
-#### time
+### `time`
 
 * Description: Check that the value is a valid time format "HH:MM" (24 hours)
 * Parameter: none
 
-#### trim
+### `trim`
 
 * Description: Check that the value is a string (or a integer that will be cast to string) and trim it.
 * Parameter: The character that will be stripped (optional). Default is PHP's [trim](http://www.php.net/trim) default.
@@ -115,7 +115,7 @@ Example:
 ['trim' => " \t\n\r\0\x0B"]
 ```
 
-#### url
+### `url`
 
 * Description: Check that a value is a valid URL (according to PHP's filter_var)
 * Parameter: N/A
@@ -126,9 +126,9 @@ Example:
 ['url' => true]
 ```
 
-### Special rules
+## Special rules
 
-#### required
+### `required`
 
 The rule `required` will check that a value is present.
 
@@ -144,7 +144,7 @@ The following values are considered not empty and will pass the "required" check
 
 **Important** When the `required` rule is not present, it'll cause empty value to pass by default. Validators such as `min_length` will have no effect, and [callbacks](#custom-rules) will not be called. You can change this behavior with `allow_empty => false` option.
 
-#### each
+### `each`
 
 The rule `each` will cause the validation to expect an array (it will fail if not) and iterate through each value of the array, apply a set of rules.
 
@@ -186,9 +186,33 @@ $form->validate($_POST);
 
 The above code will check that each colors in either "red", "blue" or "green".
 
-#### subform
+### Sub-form
 
-#### custom rules
+It's possible to pass another instance of `Form` as a rule - in this case it is called a "sub-form".
+
+This is used when a element to be validated contains more elements to be validated, such as when passing a object. For example, let's say your input is (in JSON):
+
+    {
+      "id": 1
+      "address": {
+        "street": "Some street",
+        "postcode": 42,
+        "city": "Some city"
+      }
+    }
+
+You can validate it with:
+
+    $form = new Form([
+        'id' => ['required'],
+        'address' => new Form(array(
+            'street' => ['required']
+            'postcode' => ['required']
+            'city' => ['required']
+        ))
+    ));
+
+### Custom rules
 
 Any special validation need can be fulfilled with a custom rule. You can pick any name for your custom rule and pass a [callable](http://www.php.net/manual/en/language.types.callable.php), for example a closure.
 
