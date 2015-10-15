@@ -12,6 +12,8 @@ Check that the value is a valid date (with or without a time). This validator re
 
 Check that the value is a valid email address.
 
+* Parameter: none
+
 ### `in`
 
 Check that the value is in an array of values.
@@ -34,11 +36,12 @@ Example:
 // ['foo', 'foobar'] => false ('foo' is allowed, but not 'foobar')
 ```
 
-For more control over validating array of values, check the special rule [each](#each).
+For more control over validating array of values, check the special rule [`each`](#each).
 
 ### `in_keys`
 
-* Description: Same as [in](#in) expects it checks that the value is a key of the array. Consequently it also checks that the value can be used as a key (string or int).
+Same as [`in`](#in), excepts that it checks that the value is a key of the array. Consequently it also checks that the value can be used as a key (`string` or `int` type).
+
 * Parameter: Associative array where the key is the allowed value (required).
 
 Example:
@@ -59,16 +62,23 @@ Example:
 // ['Foo','Bar'] => false
 ```
 
-For more control over validating array of values, check the special rule [each](#each).
+For more control over validating array of values, check the special rule [`each`](#each).
 
 ### `is_array`
 
-* 
+Check that the value is an array.
+
+When using this validator, keep in mind that the final value after validation might or might not be an array. Therefore, you should not always test the type of the value before using it as an array, otherwise you'll get PHP errors such as "expected an array, string given".
+
+For more control over validating array of values, check the special rule [`each`](#each).
+
+ * Parameter: none
+
 ### `max_length`
 
-* Description: Check that the value is a string shorter or equal than a certain length.
+Check that the value is a string shorter or equal than a certain length. This validator is UTF-8 aware and requires `mbstring` extension to be loaded and properly configured (e.g. with `mb_internal_encoding()` or in php.ini).
+
 * Parameter: The length (required)
-* Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded and properly configured (e.g. with `mb_internal_encoding()` or in php.ini).
 
 ```php
 ['max_length' => 10]
@@ -78,12 +88,14 @@ For more control over validating array of values, check the special rule [each](
 
 ### `min_length`
 
-* Description: Check that the value is a string longer or equal than a certain length.
-* Parameter: The length (required)
-* Note: this validator is UTF-8 aware and requires `mbstring` extension to be loaded (e.g. with `mb_internal_encoding()` or in php.ini).
-* Note 2: for this validator to have an effect, it must be paired with [`required`](#required) or with the option `allow_empty => false`.
+Check that the value is a string longer or equal than a certain length.
 
-Example:
+This validator is UTF-8 aware and requires `mbstring` extension to be loaded (e.g. with `mb_internal_encoding()` or in php.ini).
+
+For this validator to have an effect, it must be paired with [`required`](#required) or with the option `allow_empty => false`.
+
+* Parameter: The length (required)
+
 ```php
 ['min_length' => 10]
 // 'hello' => false
@@ -92,7 +104,8 @@ Example:
 
 ### `regexp`
 
-* Description: Check that the value matches a regular expression
+Check that the value matches a regular expression
+
 * Parameter: The regular expression (required).
 
 Example:
@@ -104,12 +117,14 @@ Example:
 
 ### `time`
 
-* Description: Check that the value is a valid time format "HH:MM" (24 hours)
+Check that the value is a valid time format "HH:MM" (24 hours)
+
 * Parameter: none
 
 ### `trim`
 
-* Description: Check that the value is a string (or a integer that will be cast to string) and trim it.
+Check that the value is a string (or a integer that will be cast to string) and trim it.
+
 * Parameter: The character that will be stripped (optional). Default is PHP's [trim](http://www.php.net/trim) default.
 
 Example:
@@ -120,8 +135,9 @@ Example:
 
 ### `url`
 
-* Description: Check that a value is a valid URL (according to PHP's filter_var)
-* Parameter: N/A
+Check that a value is a valid URL (according to PHP's `filter_var`)
+
+* Parameter: none
 
 Example:
 ```php
@@ -145,11 +161,17 @@ The following values are considered not empty and will pass the "required" check
 * `0` (integer zero - considered as a valid integer value)
 * `false` (boolean false - considered as a valid boolean value)
 
-**Important** When the `required` rule is not present, it'll cause empty value to pass by default. Validators such as `min_length` will have no effect, and [callbacks](#custom-rules) will not be called. You can change this behavior with `allow_empty => false` option.
+**Important** When the `required` rule is not present, it'll cause empty value to pass all validators by default. Validators such as `min_length` will have no effect, and [callbacks](#custom-rules) will not be called. You can change this behavior by setting `allow_empty => false` in the options.
 
 ### `each`
 
-The rule `each` will cause the validation to expect an array (it will fail if not) and iterate through each value of the array, apply a set of rules.
+The rule `each` will cause the validation to treat the value as an array, and validate each element of the array individually.
+
+This rule will **automatically cast the value to an array**. Therefore, when using `each` alone, you are guaranteed that the value at the end will be of type array, which is usually the desired behavior in a web application. However if you want to have a strict type validation (i.e. fail when the value is not an array, for example with an API), you must use the [`is_array`](#is_array) validator **before** `each`.
+
+This rule will also not run any validator on empty arrays. If you want to reject an empty array, you must use the [`required`](#required) validator before `each`.
+
+If you want to reject empty values *inside* the array, you must use the [`required`](#required) validator inside the `each` validator.
 
 **Example 1**
 
