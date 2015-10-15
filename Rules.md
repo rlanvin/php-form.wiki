@@ -4,18 +4,18 @@ The rules are written in alphabetical order.
 
 ### `date`
 
-* Description: Check that the value is a valid date (with or without a time).
+Check that the value is a valid date (with or without a time). This validator relies on PHP's [strtotime](http://www.php.net/strtotime).
+
 * Parameter: none
-* Note: This validator relies on PHP's [strtotime](http://www.php.net/strtotime).
 
 ### `email`
 
-* Description: Check that the value is a valid email address.
-* Parameter: none
+Check that the value is a valid email address.
 
 ### `in`
 
-* Description: Check that the value is in an array of values.
+Check that the value is in an array of values.
+
 * Parameter: Array of allowed values (required)
 
 Example:
@@ -61,6 +61,9 @@ Example:
 
 For more control over validating array of values, check the special rule [each](#each).
 
+### `is_array`
+
+* 
 ### `max_length`
 
 * Description: Check that the value is a string shorter or equal than a certain length.
