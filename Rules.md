@@ -1,22 +1,236 @@
-## Basic rules
+- Internal type rules
+  - [`is_empty`](#is_empty)
+  - [`is_array`](#is_array)
+  - [`is_string`](#is_string)
+- Type rules
+  - [`bool`](#bool)
+  - [`date`](#date) [`datetime`](#datetime) [`time`](#time)
+  - [`numeric`](#numeric) [`integer`](#integer) [`decimal`](#decimal) [`intl_integer`](#intl_integer) [`intl_decimal`](#intl_decimal)
+  - [`email`](#email)
+  - [`url`](#url)
+  - [`ip`](#ip) [`ipv4`](#ipv4) [`ipv6`](#ipv6)
+- Value rules
+  - [`in`](#in) [`in_keys`](#in_keys)
+  - [`between`](#between) [`min`](#min) [`max`](#max)
+  - [`length`](#length) [`min_length`](#min_length) [`max_length`](#max_length)
+  - [`regexp`](#regexp)
+- Special rules
+  - [`trim`](#trim)
+  - [`required`](#required)
+  - [`each`](#each)
+  - [Sub-validator](#sub-validator)
+  - [Callback](#callback)
 
-The rules are written in alphabetical order.
+## Internal type rules
+
+These rules validate the *internal type* of the parameter, i.e. the type of the variable itself. For normal HTML form validation, they are not that useful, since everything is either a string or an array.
+
+### `is_empty`
+
+Check if the value is either `null`, an empty string or an empty array. This rule differs from PHP's `is_empty` in that 0 is not considered empty.
+
+ * Parameter: none
+
+### `is_array`
+
+Check if the value is an array.
+
+ * Parameter: none
+
+When using this validator, keep in mind that the final value after validation might or might not be an array. Therefore, you should always test the type of the value before using it as an array, otherwise you might get PHP errors such as "expected an array, string given".
+
+For more control over validating array of values, check the special rule [`each`](#each).
+
+### `is_string`
+
+Check if the value is a string.
+
+ * Parameter: none
+
+## Type rules
+
+These rules check the type of the value that have been submitted, independantly of the type of the variable itself.
+
+### `bool`
+
+Check if the value is a boolean. The following values are considered a boolean:
+
+```php
+'true', 't', 'yes', 'y', 'on', '1', 1, true // true
+'false', 'f', 'no', 'n', 'off', '0', 0, false // false
+```
+
+* Parameter: sanitizing option (optional) <sub><sup>(version >= 2.0)</sub></sup>
+
+By default, this rule will only sanitize string values.
+
+So for example the strings `'false'`, `'f'`, `'no'`, `'n'` and `'off'` will be converted to the string `'0'`, but the integer `0` and the boolean `false` will not be modified and retain their type.
+
+Value            | Description
+-----------------|-----------------------
+`true` (default) | sanitize only strings
+`false`          | do not sanitize (value remains the original)
+`'bool'`         | sanitize and cast everything to a boolean
+`'int'`          | sanitize and cast everything to an int
+`'string'`       | sanitize and cast everything to a string
 
 ### `date`
 
-Check that the value is a valid date (with or without a time). This validator relies on PHP's [strtotime](http://www.php.net/strtotime).
+Check if the value is a valid date representation.
 
-* Parameter: none
+* Parameter: Date format expected (default is `Y-m-d`) or `null` or `false` to accept any valid date format (not recommended). <sub><sup>(version >= 2.0)</sub></sup>
+
+### `datetime`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a datetime expression. Shortcut for [`date`](#date).
+
+```php
+[`datetime`]
+// is the same as:
+['date' => 'Y-m-d H:i:s']
+```
+
+### `time`
+
+Check if the value is a time. Shortcut for [`date`](#date).
+
+```php
+[`time`]
+// is the same as:
+['date' => 'H:i']
+```
+
+### `numeric`
+
+Check if the value is a number or a [numeric string](http://php.net/manual/en/function.is-numeric.php), that is an integer or a float. This rule is not recommended as it is very loose, and you should consider using one of the following: [`integer`](#integer), [`intl_integer`](#intl_integer), [`decimal`](#decimal) or [`intl_decimal`](#intl_decimal) instead.
+
+* Parameter: None
+
+### `integer`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is an integer number. Number with fractional parts (decimal) and/or thousands separators will be rejected. For example `1000` will be accepted, but `1 000` or `1,000` will not. For more localization options, check [`intl_integer`](#intl_integer).
+
+* Parameter: None
+
+### `decimal`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a decimal (a float). The decimal separator is optionnal, but must be "." (dot). Number with thousands separators will be rejected. For example `1234.56` will be accepted, but `1,234.56` will not. For more localization options, check [`intl_decimal`](#intl_decimal).
+
+* Parameter: None
+
+### `intl_integer`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a integer number, using [the `intl` extension](http://php.net/manual/en/book.intl.php), and convert to int on success.
+
+* Parameter: The locale (leave empty to use the current locale [in the `Locale` class](http://php.net/manual/en/class.locale.php))
+
+Example:
+
+```php
+['intl_integer' => 'fr_FR']
+// or, if the default locale is already fr_FR, you can just write:
+['intl_integer']
+
+// '1 000' and '1.000' are valid and will be converted to 1000
+```
+
+### `intl_decimal`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a decimal number, using [the `intl` extension](http://php.net/manual/en/book.intl.php). The format of the decimal number to expect is determined by the current locale.
+
+* Parameter: The locale (leave empty to use the current locale [in the `Locale` class](http://php.net/manual/en/class.locale.php))
+
+Example:
+
+```php
+['intl_decimal' => 'fr_FR']
+// or, if the default locale is already fr_FR, you can just write:
+['intl_decimal']
+
+// '1.000,42' and '1 000,42' are valid and will be converted to 1000.42
+```
 
 ### `email`
 
-Check that the value is a valid email address.
+Check if the value is a valid email address.
 
 * Parameter: none
 
+Note: This rule is based on [PHP's `filter_var`](http://php.net/manual/en/function.filter-var.php), and suffers from the same restrictions.
+
+> In general, this validates e-mail addresses against the syntax in RFC 822, with the exceptions that comments and whitespace folding are not supported.
+
+### `url`
+
+Check if a value is a valid URL. It must begin with a protocol, but not necessarily `http://` (`ssh://`, 'mailto://` are also valid)
+
+* Parameter: protocol(s) to check (default is to accept any protocol)
+
+Example:
+
+```php
+['url'] // will accept http://www.google.com and ssh://github.com
+['url' => 'http'] // will only accept url starting with http
+['url' => ['http','https']] // will only accept url starting with http or https
+```
+
+Note: This rule is based on [PHP's `filter_var`](http://php.net/manual/en/function.filter-var.php) and suffers from the same restrictions, in particular when it comes to internationalized domain names.
+
+> Validates value as URL (according to [RFC 2396](http://www.faqs.org/rfcs/rfc2396). Beware a valid URL may not specify the HTTP protocol http:// so further validation may be required to determine the URL uses an expected protocol, e.g. ssh:// or mailto://. Note that the function will only find ASCII URLs to be valid; internationalized domain names (containing non-ASCII characters) will fail.
+
+### `ip`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a valid string representation of an IP address (IPv4 or IPv6).
+
+* Parameter: a combination of constants from [PHP's `filter_var`](http://php.net/manual/en/filter.filters.validate.php) (optional)
+
+Name                        | Description
+----------------------------|--------------------------
+`FILTER_FLAG_IPV4`          | only IPv4 (see [`ipv4`](#ipv4))
+`FILTER_FLAG_IPV6`          | only IPv6 (see [`ipv6`](#ipv6))
+`FILTER_FLAG_NO_PRIV_RANGE` | not from private range
+`FILTER_FLAG_NO_RES_RANGE`  | not from reserver range
+
+Example:
+
+```php
+['ip'] // validate any IPv4 or IPv6
+['ip' => FILTER_FLAG_IPv4 | FILTER_FLAG_NO_PRIV_RANGE] // validate any public IPv4 (excluding private ranges)
+```
+
+### `ipv4`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a valid IPv4. Shortcut for [`ip`](#ip).
+
+* Parameter: none
+
+### `ipv6`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is a valid IPv6. Shortcut for [`ip`](#ip).
+
+* Parameter: none
+
+## Value rules
+
 ### `in`
 
-Check that the value is in an array of values.
+Check if the value is in an array of values.
 
 * Parameter: Array of allowed values (required)
 
@@ -64,37 +278,75 @@ Example:
 
 For more control over validating array of values, check the special rule [`each`](#each).
 
-### `is_array`
 
-Check that the value is an array.
+### `between`
 
-When using this validator, keep in mind that the final value after validation might or might not be an array. Therefore, you should not always test the type of the value before using it as an array, otherwise you'll get PHP errors such as "expected an array, string given".
+<sub><sup>(version >= 2.0)</sub></sup>
 
-For more control over validating array of values, check the special rule [`each`](#each).
+Check if the value is between two values (inclusive). Works with any type that can be compared by PHP.
 
- * Parameter: none
+* Parameter: an array of exactly 2 values - minimum or `null` and maximum or `null`. (required)
 
-### `max_length`
-
-Check that the value is a string shorter or equal than a certain length. This validator is UTF-8 aware and requires `mbstring` extension to be loaded and properly configured (e.g. with `mb_internal_encoding()` or in php.ini).
-
-* Parameter: The length (required)
+Example:
 
 ```php
-['max_length' => 10]
-// 'hello' => true
-// 'hello world' => false
+['between' => [0,10]]
+// 5 will pass
+// 12 will not
+
+['between' => [10,null]]
+// 10 or anything greater than 10 will pass
+
+['between' => ['2015-01-01','2015-01-31']]
+// '2015-01-15' will pass
+// '2016-01-15' will not
 ```
+
+Note: while this rule works with any type, it is **highly recommended** to check the type first with [one of the type rules](#type-rules), otherwise you might have unpleasant surprises due to PHP's loose type comparison.
+
+### `min`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is greater or equal than a given value. Works with any type that can be compared by PHP.
+
+* Parameter: the minimum value (required)
+
+Example:
+
+```php
+['min' => 10]
+// 10 or anything greater than 10 will pass
+```
+
+### `max`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the value is less or equal than a given value. Works with any type that can be compared by PHP.
+
+* Parameter: the maximum value (required)
+
+```php
+['max' => 10]
+// 10 or anything less than 10 will pass (including negative values)
+```
+
+### `length`
+
+<sub><sup>(version >= 2.0)</sub></sup>
+
+Check if the length of the value is between two values (inclusive). Consequently, it also checks if the value is a string or can be converted to a string. This rule can validate UTF-8 strings and requires [the `mbstring` extension](http://php.net/manual/en/mbstring.installation.php) to be loaded and configured.
+
+* Parameter: an array of exactly 2 values - minimum or `null` and maximum or `null`. (required)
 
 ### `min_length`
 
-Check that the value is a string longer or equal than a certain length.
+Check if the length of the value is greater or equal than a given length. Consequently, it also checks if the value is a string or can be converted to a string. 
 
-This validator is UTF-8 aware and requires `mbstring` extension to be loaded (e.g. with `mb_internal_encoding()` or in php.ini).
+This rule can validate UTF-8 strings and requires [the `mbstring` extension](http://php.net/manual/en/mbstring.installation.php) to be loaded and configured.
 
-For this validator to have an effect, it must be paired with [`required`](#required) or with the option `allow_empty => false`.
-
-* Parameter: The length (required)
+* Parameter: the length (required)
 
 ```php
 ['min_length' => 10]
@@ -102,11 +354,27 @@ For this validator to have an effect, it must be paired with [`required`](#requi
 // 'hello world' => true
 ```
 
+Note: For this validator to have an effect, it must be paired with [`required`](#required) or with the option `allow_empty => false`.
+
+### `max_length`
+
+Check if the length of the value is less or equal than a given length.
+
+This rule can validate UTF-8 strings and requires [the `mbstring` extension](http://php.net/manual/en/mbstring.installation.php) to be loaded and configured.
+
+* Parameter: the length (required)
+
+```php
+['max_length' => 10]
+// 'hello' => true
+// 'hello world' => false
+```
+
 ### `regexp`
 
-Check that the value matches a regular expression
+Check if the value matches a regular expression
 
-* Parameter: The regular expression (required).
+* Parameter: the regular expression (required).
 
 Example:
 ```php
@@ -115,17 +383,13 @@ Example:
 // 'garbage !$' => false
 ```
 
-### `time`
-
-Check that the value is a valid time format "HH:MM" (24 hours)
-
-* Parameter: none
+## Special rules
 
 ### `trim`
 
-Check that the value is a string (or a integer that will be cast to string) and trim it.
+Trim the value. This rule will always pass, even if the value cannot be trimmed (e.g. an array).
 
-* Parameter: The character that will be stripped (optional). Default is PHP's [trim](http://www.php.net/trim) default.
+* Parameter: The character(s) that will be stripped (optional). Default is PHP's [trim](http://www.php.net/trim) default.
 
 Example:
 ```php
@@ -133,35 +397,21 @@ Example:
 ['trim' => " \t\n\r\0\x0B"]
 ```
 
-### `url`
-
-Check that a value is a valid URL (according to PHP's `filter_var`)
-
-* Parameter: none
-
-Example:
-```php
-['url']
-['url' => true]
-```
-
-## Special rules
-
 ### `required`
 
-The rule `required` will check that a value is present.
+The rule `required` will check if a value is present.
 
-The following values are considered empty and will not pass the "required" check:
+The following values are considered empty and will fail the check:
 * `''` (empty string)
 * `'       '` (a string only made of space)
 * `null`
 * `array()` (empty array)
 
-The following values are considered not empty and will pass the "required" check:
+The following values are considered not empty and will pass check:
 * `0` (integer zero - considered as a valid integer value)
 * `false` (boolean false - considered as a valid boolean value)
 
-**Important** When the `required` rule is not present, it'll cause empty value to pass all validators by default. Validators such as `min_length` will have no effect, and [callbacks](#custom-rules) will not be called. You can change this behavior by setting `allow_empty => false` in the options.
+**Important** When the `required` rule is not present, it will cause empty value to pass all validators by default. Validators such as `min_length` will have no effect, and [callbacks](#custom-rules) will not be called. You can change this behavior by setting `allow_empty => false` in the options.
 
 ### `each`
 
@@ -173,7 +423,7 @@ This rule will also not run any validator on empty arrays. If you want to reject
 
 If you want to reject empty values *inside* the array, you must use the [`required`](#required) validator inside the `each` validator.
 
-**Example 1**
+Example #1:
 
 HTML form:
 ```html
@@ -184,15 +434,15 @@ HTML form:
 
 PHP:
 ```php
-$form = new Form([
+$form = new Form\Validator([
   'tags' => ['each' => ['required', 'trim', 'min_length' => 2, 'max_length' => 16]]
 ]);
 $form->validate($_POST);
 ```
 
-This will check that each tag in the `tags` array posted is not empty (required), and is between 2 and 16 characters long after trimming.
+This will check that each tag in the `tags` array posted is not empty (`required`), and is between 2 and 16 characters long after trimming.
 
-**Example 2: using `each` instead of `in`**
+Example #2: using `each` instead of `in`
 
 HTML form:
 ```html
@@ -203,7 +453,7 @@ HTML form:
 
 PHP:
 ```php
-$form = new Form([
+$form = new Form\Validator([
   'colors' => ['each' => ['in' => array('red','blue','green')]]
 ]);
 $form->validate($_POST);
@@ -211,11 +461,11 @@ $form->validate($_POST);
 
 The above code will check that each colors in either "red", "blue" or "green".
 
-### Sub-form
+### Sub-validator
 
-It's possible to pass another instance of `Form` as a rule - in this case it is called a "sub-form".
+It's possible to pass another instance of `Form\Validator` as a rule - in this case it is called a "sub-validator".
 
-This is used when a element to be validated contains more elements to be validated, such as when passing a object. For example, let's say your input is (in JSON):
+This is used when a element to be validated contains more elements to be validated, such as when passing a object or a assoc array. For example, let's say your input is (in JSON):
 
 ```js
 {
@@ -231,9 +481,9 @@ This is used when a element to be validated contains more elements to be validat
 You can validate it with:
 
 ```php
-$form = new Form([
+$form = new Form\Validator([
     'id' => ['required'],
-    'address' => new Form(array(
+    'address' => new Form\Validator(array(
         'street' => ['required']
         'postcode' => ['required']
         'city' => ['required']
@@ -241,11 +491,15 @@ $form = new Form([
 ));
 ```
 
-### Custom rules
+#### Sub-validator + `each`
+
+
+
+### Callback
 
 Any special validation need can be fulfilled with a custom rule. You can pick any name for your custom rule and pass a [callable](http://www.php.net/manual/en/language.types.callable.php), for example a closure.
 
-The callback takes 2 parameters : the value, and the form object itself (in case you need to access it).
+The callback takes 2 parameters: the value, and the form object itself (in case you need to access it).
 
 The callback must return `true` on success or `false` on failure.
 
@@ -255,7 +509,7 @@ $identical_password_validator = function($confirmation, $form) {
   return $form->password == $confirmation;
 };
 
-$form = new Form([
+$form = new Form\Validator([
   'password' => ['required', 'min_length' => 6],
   'password_confirm' => ['required', 'identical' => $identical_password_validator]
 ]);
@@ -267,8 +521,8 @@ $form->validate(array('password' => 'abcdef', 'password_confirm' => 'x')); // fa
 **Important** Fields are processed in order, so a callback can only access values of the fields already processed. For example, the following code will NOT work:
 
 ```php
-$form = new Form([
-  // the callback will be called before password has been validated, so $form->password will not available!
+$form = new Form\Validator([
+  // the callback will be called before password has been validated, so $form->password will not be available!
   'password_confirm' => ['required', 'identical' => $identical_password_validator],
   'password' => ['required', 'min_length' => 6]
 ]);

@@ -1,75 +1,76 @@
-Lightweight form validation library for PHP.
-
-Direct access : [List of rules](Rules), [Validation Cookbook](Cookbook)
+- [List of rules](Rules)
+- [Validation Cookbook](Cookbook)
 
 ## Introduction
 
-This library consists of a `Form` class and a `Validator` static class (used internally). You configure the `Form` class with _rules_, you give it _input values_ to validate and it'll return _validated values_ and possibly _errors_.
+This library consists of a `Form\Validator` class (only `Form` in versions before 2.0). You configure the `Form\Validator` class with _rules_, you give it _input values_ to validate and it'll return _validated values_ and possibly _errors_.
 
 <pre>
-       Default      Input 
-        values      values      Rules
-          |           |           |
-          +-------+   |   +-------+
-                  |   |   |
-                  V   V   V
-                +-----------+
-                |    Form   | ---> Errors
-                +-----------+
-                      |
-                      V
-              Validated values
+                Default      Input 
+                values      values      Rules
+                  |           |           |
+                  +-------+   |   +-------+
+                          |   |   |
+                          V   V   V
+                   +--------------------+
+                   |   Form\Validator   | ---> Errors
+                   +--------------------+
+                              |
+                              V
+                      Validated values
 </pre>
 
-The `Form` class can be used to validate anything, whether it's actual values posted by a user through a web form, or GET parameters, API input, etc. Think of it as a proxy between input values and your code.
+The `Form\Validator` class can be used to validate anything, whether it's actual values posted by a user through a web form, or GET parameters, API input, etc. Think of it as a proxy between input values and your code.
 
-The `Form` class **only** takes care of data validation. For example, displaying human readable error messages or generating HTML for the form fields is left up to you. It is, however, very easy to implement on top of it.
+The `Form\Validator` class **only** takes care of data validation. For example, displaying human readable error messages or generating HTML for the form fields is left up to you. It is, however, very easy to implement on top of it.
 
 ### Basic example
 
 ```php
 // create the form with rules
-$form = new Form([
+$form = new Form\Validator([
     'name' => ['required', 'trim', 'max_length' => 255],
     'email' => ['required', 'email']
 ]);
 
 if ( $form->validate($_POST) ) {
     // $_POST data is valid
-    save_to_db_or_something($form->getValues());
+    $form->getValues(); // returns an array of sanitized values
 }
 else {
-   // $_POST data is not valid
-   display_errors_or_something($form->getErrors());
-   // $form->getValues() can be used to repopulate the form
+    // $_POST data is not valid
+    $form->getErrors(); // contains the errors
+    $form->getValues(); // can be used to repopulate the form
 }
-```   
+```
 
 ## Rules
 
-When creating a `Form`, you need to define a set a _rules_ for each field you want validated. The validation process typically consist of making sure that a field value follows the rule that you defined. Rules can also alter the value during the validation process, for example to cast it to the right type, to sanitize it, etc.
+When creating a `Form\Validator`, you need to define a set a _rules_ for each field you want validated. The validation process typically consist of making sure that a field value follows the rules that you defined. Rules can also alter the value during the validation process, for example to cast it to the right type, to sanitize it, etc.
 
 For the list of all available rules, [check this page](Rules).
 
 ### Syntax
 
-Rules are stored in an assoc array. The key is the rule name (also called _validator name_) and the value is the rule value (also called _validator parameter_).
+Rules are stored in an assoc array. The key is the rule name and the value is the rule parameter.
 
 For example, to specify that the length of the a field should be between 2 and 255, you would write the following rules array for this field:
 
 ```php
 ['min_length' => 2, 'max_length' => 255]
+// or
+['length' => [2,255]]
 ```
 
-If the rule doesn't take any parameter, it's possible to omit it. Example:
+If the rule doesn't take any parameter, or already has a default parameter, it's possible to omit it. Example:
 
 ```php
 ['required', 'trim']
-// is the same as to:
-['required' => true, 'trim' => true]
+// is the same as:
+['required' => true, 'trim' => " \t\n\r\0\x0B"]
 ```
 
-The rule value can a closure, which will be evaluated during the form validation. A typical situation for this is a form where a field is only required if another field has a certain value. For example, "State" is required if "Country" is "USA". The closure takes the form object as parameter, and returns a value.
+The rule value can be a closure, which will be evaluated during the form validation. A typical situation for this is a form where a field is only required if another field has a certain value. For example, "State" is required if "Country" is "USA". The closure takes the form object as parameter, and returns the parameter expected by the rule.
 
 ```php
 ['required' => function($form) { return $form->country == 'USA'; }]
@@ -78,22 +79,22 @@ The rule value can a closure, which will be evaluated during the form validation
 The entire rules array can also be a closure, which will be evaluated during the form validation. This is useful is more than one rule depends on something else. For example, "State" is required if "Country" is "USA" and it must be in a list.
 
 ```php
-$form = new Form([
-  'country' => ['required'],
-  'state' => function($form) use ($valid_states) {
-    return $form->country == 'USA' ? ['required', 'in' => $valid_states] : [];
-  }
+$form = new Form\Validator([
+    'country' => ['required'],
+    'state' => function($form) use ($valid_states) {
+        return $form->country == 'USA' ? ['required', 'in' => $valid_states] : [];
+    }
 ]);
 ```
 
-Rules can also consist of another Form object (a "sub form"). A typical situation for this is when you want to validate an array, for example two fields `coordinates[x]` and `coordinates[y]`:
+Rules can also consist of another `Form\Validator` object (a "sub-form" or "sub-validator"). A typical situation for this is when you want to validate an  assoc array, for example two fields `coordinates[x]` and `coordinates[y]`:
 
 ```php
-$form = new Form([
-  'coordinates' => new Form([
-    'x' => ['required', 'numeric'],
-    'y' => ['required', 'numeric']
-  ])
+$form = new Form\Validator([
+    'coordinates' => new Form\Validator([
+        'x' => ['required', 'integer'],
+        'y' => ['required', 'integer']
+    ])
 ]);
 ```
 
@@ -103,30 +104,32 @@ Rules can be set in the constructor, or using `setRules()` or `addRules()` metho
 
 ```php
 // setting rules in constructor
-$form = new Form([
-    'name' => ['required', 'trim', 'max_length' => 255],
-    'email' => ['required', 'email']
+$form = new Form\Validator([
+    'name' => ['required', 'trim'],
+    'email' => ['required', 'trim', email']
 ]);
 
 // setRules will replace any existing rules
 $form->setRules([
     'name' => ['max_length' => 255]
 ]);
-$form->getRules(); // returns array('name' => array('max_length' => 255))
+$form->getRules(); // returns ['name' => ['max_length' => 255]]
 
 // setRules can also be called for a specific field
 $form->setRules('name', ['required']);
-$form->getRules(); // returns array('name' => array('required' => true))
+$form->getRules(); // returns ['name' => ['required' => true]]
 
 // addRules will add the rules to the existing ones instead of replacing them
 $form->addRules(['name' => ['max_length' => 255]]);
-$form->getRules(); // returns array('name' => array('required' => true, 'max_length' => 255))
-$form->getRules('name'); // returns array('required' => true, 'max_length' => 255))
+$form->getRules(); // returns ['name' => ['required' => true, 'max_length' => 255]]
+$form->getRules('name'); // returns ['required' => true, 'max_length' => 255]
 ```
 
 ## Values
 
-A `Form` object is a container of values. Before validation, the values are _default values_ (or initial values). After successful validation, the default values are merged with the provided values to become _validated values_. If the validation fails, the default values are still merged with the provided values so you can repopulate the form, but you shouldn't trust them for any other purpose.
+A `Form\Validator` object is a container of values. Before validation, the values are _default values_ (or initial values). 
+
+During validation, the default values are merged with the _input values_. If the validation succeed, you can safely use them. If not, you can use them to repopulate the form, but you shouldn't trust them for any other purpose.
 
 Values can be set and get using traditional method calls, array syntax or object syntax. Example:
 
@@ -152,19 +155,21 @@ $form['first_name']; // array syntax
 
 ## Validation
 
-The validation process is done with the method `validate($data)` that takes input data as parameter. It does two very important things:
+The validation process is done with the method `validate($values)` that takes _input values_ as parameter. It does two very important things:
 
-1. it validates that the input data match the rules, sanitizing when necessary, and returns `true` or `false`
-2. merge the input data with the existing data in the object, so you can use them later for saving or repopulating the form.
+1. it validates that the input values match the rules, sanitizing when necessary, and returns `true` or `false`
+2. merge the input values with the existing values in the object, so you can use them later for saving or repopulating the form.
 
-Data must be an assoc array, typically a `$_GET` or a `$_POST` array, but any array with field name as key and field value as value will do.
+Values must be an assoc array, typically a `$_GET` or a `$_POST` array, but any array with field name as key and field value as value will do (such as the result of `json_decode` if you are working in a API).
 
 During validation, the object will look into the input array for the value of each field. 3 cases can occur.
 
-* 1. The field exists as a key in the input array, and has a value. The rules will be applied in order and the value will pass validation or not.
+* 1. The field exists as a key in the input array, and has a value. The rules will be applied **in order** and the value will pass validation or not.
 Example:
 ```php
-$form = new Form(['name' => ['max_length' => 2]]);
+$form = new Form\Validator([
+    'name' => ['max_length' => 2]
+]);
 $form->validate(array('name' => 'Foobar')); // false, 'Foobar' is longer that 2
 ```
 
@@ -172,10 +177,14 @@ $form->validate(array('name' => 'Foobar')); // false, 'Foobar' is longer that 2
 
 Example:
 ```php
-$form = new Form(['name' => ['required', 'min_length' => 2]]);
+$form = new Form\Validator([
+    'name' => ['required', 'min_length' => 2]
+]);
 $form->validate(array('name' => '')); // false, name is required
 
-$form = new Form(['name' => ['min_length' => 2]]);
+$form = new Form\Validator([
+    'name' => ['min_length' => 2]
+]);
 $form->validate(array('name' => '')); // true, name is not required and not provided, so we don't check anything
 ```
 
@@ -183,7 +192,9 @@ $form->validate(array('name' => '')); // true, name is not required and not prov
 
 Example:
 ```php
-$form = new Form(['name' => ['required', 'min_length' => 2]]);
+$form = new Form\Validator([
+    'name' => ['required', 'min_length' => 2]
+]);
 $form->validate(array()); // false, name is required
 
 $form->setValues(['name' => 'Default name']);
@@ -197,33 +208,39 @@ $form->validate(array()); // false, the default value for name doesn't match 'mi
 
 Options can be set globally for the entire class in the constructor (the second parameter) or using `setOptions()` method. They can also be set for one validation only using the second parameter of `validate()`.
 
-#### allow_empty
+#### `allow_empty`
 
 * Default: true
- 
+
 Non-required empty values are considered valid by default. If they weren't, and if they were passed to the other rules, you would not be able to validate situations like "The URL is optional, but if provided it must be a valid URL" (empty string would not be considered a valid URL), or "The name is optional, but if provided it must be minimum 6 characters" (empty string would be zero characters).
 
 You can change this behavior, and force rules to be applied even to empty values with `allow_empty` option set to `false`. Example:
 
 ```php
-$form = new Form(['name' => ['min_length' => 2]]);
-$form->validate(array('name' => '')); // this is true, the name is empty so we ignore its length
+$form = new Form\Validator([
+    'name' => ['min_length' => 2]
+]);
+$form->validate(array('name' => '')); // this is true, the name is empty and not required, so we ignore other validators
 $form->validate(array('name' => '', ['allow_empty' => false]); // now this is false, and you'll get a min_length error
 ```
 
-#### stop_on_error
+#### `stop_on_error`
 
 * Default: true
 
-#### use_default
+Stop the validation on the first failure, instead of going through all the checks.
+
+#### `use_default`
 
 * Default: true
 
 If you want the Form to ignore default value, and treat missing keys as empty values, you can call `validate()` with the option `use_default` set to `false`. Example:
 
 ```php
-$form = new Form(['name' => ['required', 'min_length' => 2]]);
-$form->setValues(['name' => 'Default name']);
+$form = new Form\Validator([
+    'name' => ['required', 'min_length' => 2]
+]);
+$form->setValues(array('name' => 'Default name'));
 
 $form->validate(array(), ['use_default' => false]); // false, name is required and the form ignores default value
 ```
@@ -232,17 +249,19 @@ $form->validate(array(), ['use_default' => false]); // false, name is required a
 
 * Default: true
 
+Ignore extraneous input values, i.e. values that have no rule attached to them. If you want the validation to fail when unrecognized values are present in the input values array, set this option to `false`.
+
 ## Errors
 
-After failed validation, the errors are stored in the `Form` object as an array. They can be accessed with `getErrors()` and `getErrors($field)`. Convenience method `hasErrors()` and `hasErrors($field)` are also available.
+After failed validation, the errors are stored in the `Form\Validator` object as an array. They can be accessed with `getErrors()` and `getErrors($field)`. Convenience method `hasErrors()` and `hasErrors($field)` are also available.
 
 The error array has the exact same structure has the rules array, but it contains only the invalid rules.
 
 Example:
 
 ```php
-$form = new Form([
-	'name' => ['required', 'max_length' => 2]
+$form = new Form\Validator([
+    'name' => ['required', 'max_length' => 2]
 ]);
 $form->validate(array('name' => 'Foobar'));
 var_dump($form->getErrors());
@@ -251,8 +270,8 @@ var_dump($form->getErrors());
 Name is provided, therefore `required` passed, but 'Foobar' is longer than 2, therefore `max_length` failed. The error array will look like:
 <pre>
 [
-  'name' => [
-    'max_length' => 2
-  ]
+    'name' => [
+        'max_length' => 2
+    ]
 ]
 </pre>
