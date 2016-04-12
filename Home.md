@@ -41,13 +41,11 @@ else {
 }
 ```
 
-- [List of rules](Rules): List of all the rules available
-- [List of options](Rules): List of all the options available
-- [Validation Cookbook](Cookbook): Recipes for common validation needs
-
 ## Rules
 
-When creating a `Form\Validator`, you need to define a set a _rules_ for each field you want validated. The validation process typically consist of making sure that a field value follows the rules that you defined. Rules can also alter the value during the validation process, for example to cast it to the right type, to sanitize it, etc.
+When creating a `Form\Validator`, you need to define a set a _rules_ for each field you want validated. The validation process typically consist of making sure that a field value follows the rules that you defined. Rules may also alter the value during the validation process, for example to cast it or sanitize it.
+
+Rules are processed in order, one after the other.
 
 For the list of all available rules, [check this page](Rules).
 
@@ -59,7 +57,7 @@ For example, to specify that the length of the a field should be between 2 and 2
 
 ```php
 ['min_length' => 2, 'max_length' => 255]
-// or
+// or, a more concise way:
 ['length' => [2,255]]
 ```
 
@@ -74,7 +72,7 @@ If the rule doesn't take any parameter, or already has a default parameter, it's
 The rule value can be a closure, which will be evaluated during the form validation. A typical situation for this is a form where a field is only required if another field has a certain value. For example, "State" is required if "Country" is "USA". The closure takes the form object as parameter, and returns the parameter expected by the rule.
 
 ```php
-['required' => function($form) { return $form->country == 'USA'; }]
+['state' => ['required' => function($form) { return $form->country == 'USA'; }]]
 ```
 
 The entire rules array can also be a closure, which will be evaluated during the form validation. This is useful is more than one rule depends on something else. For example, "State" is required if "Country" is "USA" and it must be in a list.
@@ -99,6 +97,8 @@ $form = new Form\Validator([
 ]);
 ```
 
+More special rules exists to validate complex situations. Please check [this page](https://github.com/rlanvin/php-form/wiki/Rules#special-rules) for a complete list.
+
 ### Getting and setting rules
 
 Rules can be set in the constructor, or using `setRules()` or `addRules()` methods. Rules can be retrieved with `getRules()`. You can pass a field name to `setRules()` and `getRules()` to set or get rules for a particular field instead of the whole object.
@@ -107,7 +107,7 @@ Rules can be set in the constructor, or using `setRules()` or `addRules()` metho
 // setting rules in constructor
 $form = new Form\Validator([
     'name' => ['required', 'trim'],
-    'email' => ['required', 'trim', email']
+    'email' => ['required', 'trim', 'email']
 ]);
 
 // setRules will replace any existing rules
@@ -124,6 +124,22 @@ $form->getRules(); // returns ['name' => ['required' => true]]
 $form->addRules(['name' => ['max_length' => 255]]);
 $form->getRules(); // returns ['name' => ['required' => true, 'max_length' => 255]]
 $form->getRules('name'); // returns ['required' => true, 'max_length' => 255]
+```
+
+For nested validators, you can use the HTML syntax to access a the rules of a field.
+
+Example:
+
+```php
+$form = new Form\Validator([
+    'address' => new Form\Validator([
+      'street' => ['required', 'trim'],
+      'postcode' => []
+    ])
+]);
+
+// get the rules for 'street'
+$form->getRules('address['street']);
 ```
 
 ## Values
@@ -152,6 +168,24 @@ $form['first_name'] = 'Bruce'; // array syntax
 $form->getValue('first_name'); // returns Bruce
 $form->first_name; // object syntax
 $form['first_name']; // array syntax
+```
+
+For nested validators, you can use the HTML syntax to access a the values of a field.
+```php
+$form = new Form\Validator([
+    'address' => new Form\Validator([
+        'street' => ['required', 'trim'],
+        'postcode' => []
+    ]),
+
+    'colors' => ['each' => ['in' => ['r','g','b']]]
+]);
+
+// get the values for 'street'
+$form->getValue('address['street']);
+
+// get the values of the Nth color
+$form->getValue('color[0]');
 ```
 
 ## Validation
@@ -228,11 +262,84 @@ var_dump($form->getErrors());
 ```
 
 Name is provided, therefore `required` passed, but 'Foobar' is longer than 2, therefore `max_length` failed. The error array will look like:
-<pre>
+```php
 [
     'name' => [
         'max_length' => 2
     ]
 ]
-</pre>
+```
 
+For nested validators, you can use the HTML syntax to access a the errors of a field.
+
+```php
+$form = new Form\Validator([
+    'address' => new Form\Validator([
+        'street' => ['required', 'trim'],
+        'postcode' => []
+    ])
+]);
+
+$form->validate([]);
+
+$form->getErrors();
+// [
+//     'address' => [
+//         'street' => [
+//             'required' => true
+//         ]
+//     ]
+// ]
+
+$form->getErrors('address');
+// [
+//     'street' => [
+//         'required' => true
+//     ]
+// ]
+
+$form->getErrors('address['street']');
+// [
+//     'required' => true
+// ]
+```
+
+Another example, with `each`:
+
+```php
+$form = new Form\Validator([
+    'colors' => ['each' => ['in' => ['r','g','b']]]
+]);
+
+$form->validate([
+    'colors' => ['r','v']
+]);
+
+$form->getErrors();
+// [
+//     'colors' => [
+//         1 => [
+//             'in' => ['r','g','b']
+//         ]
+//     ]
+// ]
+
+$form->getErrors('colors');
+// [
+//     1 => [
+//         'in' => ['r','g','b']
+//     ]
+// ]
+
+// get the errors of the Nth color
+$form->getErrors('colors[1]');
+// [
+//     'in' => ['r','g','b']
+// ]
+```
+
+## More
+
+- [List of rules](Rules): List of all the rules available
+- [List of options](Options): List of all the options available
+- [Validation Cookbook](Cookbook): Recipes for common validation needs

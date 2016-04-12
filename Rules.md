@@ -461,6 +461,22 @@ $form->validate($_POST);
 
 The above code will check that each colors in either "red", "blue" or "green".
 
+The rule `each` is also special in that it will not appear "as it" in the errors. Instead, the index of the offending value will be returned. For example:
+
+```php
+// Input values are:
+// ['colors' => ['red', 'blue', 'yellow']]
+
+$form->getErrors();
+// [
+//   'colors' => [
+//     2 => [
+//       'in' => array('red','blue','green')
+//     ]
+//   ]
+// ]
+```
+
 ### Sub-validator
 
 It's possible to pass another instance of `Form\Validator` as a rule - in this case it is called a "sub-validator".
@@ -493,7 +509,7 @@ $form = new Form\Validator([
 
 #### Sub-validator + `each`
 
-
+It is also possible to combine `each` and a sub-validator, for example if you want validate an array of assoc arrays.
 
 ### Callback
 

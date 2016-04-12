@@ -16,7 +16,7 @@ $form = new Form\Validator([
 For example, the field "Groups" is a group of checkboxes, and multiple can be checked at one.
 An ID is POSTed for every checked group.
 
-```
+```php
 [
 	'groups' => [1,2,5]
 ]
@@ -24,7 +24,7 @@ An ID is POSTed for every checked group.
 
 Method 1:
 
-```
+```php
 $valid_groups = range(1,10);
 $form = new Form\Validator([
 	'groups' => ['required', 'is_array', 'in' => $valid_groups]
@@ -33,7 +33,7 @@ $form = new Form\Validator([
 
 Method 2 (in this case "groups" will always be casted to an array):
 
-```
+```php
 $valid_groups = range(1,10);
 $form = new Form\Validator([
 	'groups' => ['required', 'is_array', 'each' => ['in' => $valid_groups]]
@@ -44,7 +44,7 @@ $form = new Form\Validator([
 
 Let's assume you want to validate nested arrays, typically found in a API, like the following:
 
-```
+```php
 [
 	'address' => [
 		'street' => '',
@@ -57,13 +57,13 @@ Let's assume you want to validate nested arrays, typically found in a API, like 
 
 For that, you will simply need a sub-form.
 
-```
+```php
 $form = new Form\Validator([
 	'address' => new Form\Validator([
-		'street' => ['required'],
-		'postcode' => [],
-		'city' => ['required'],
-		'country' => ['required', 'min_length' => 2, max_length => 2]
+		'street' => ['required', 'trim'],
+		'postcode' => ['trim'],
+		'city' => ['required', 'trim'],
+		'country' => ['required', 'length' => [2,2]]
 	])
 ]);
 ```
@@ -75,7 +75,7 @@ This use case is probably more common in the context of an API rather that a POS
 So let's assume you want to validate a list of items, each with an ID and a position.
 Both are required, the position must be a number and the ID must be in a list of valid IDs.
 
-```
+```php
 [
 	'items' => [
 		[
@@ -90,7 +90,7 @@ Both are required, the position must be a number and the ID must be in a list of
 ]
 ```
 
-```
+```php
 $valid_items = [
 	1 => "Item 1",
 	2 => "Item 2",
@@ -99,7 +99,7 @@ $valid_items = [
 $form = new Form\Validator([
 	'items' => ['each' => new Form\Validator([
 		'id' => ['required', 'in_keys' => $valid_items],
-		'position' => ['required', 'numeric']
+		'position' => ['required', 'integer']
 	])]
 ]);
 ```
